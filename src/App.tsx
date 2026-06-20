@@ -9,161 +9,37 @@ import Mascot from './components/Mascot';
 import { audioSynth } from './utils/audioSynth';
 import type { StudentStats, Question } from './types';
 
-// SVG Illustrations for Game Cards
+// Image Illustrations for Game Cards
 const MathCastleIllustration = () => (
-  <svg width="100%" height="100%" viewBox="0 0 260 200" style={{ display: 'block' }}>
-    <defs>
-      <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#bae6fd" />
-        <stop offset="100%" stopColor="#e0f2fe" />
-      </linearGradient>
-      <linearGradient id="castleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#93c5fd" />
-        <stop offset="100%" stopColor="#2563eb" />
-      </linearGradient>
-      <linearGradient id="roofGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#60a5fa" />
-        <stop offset="100%" stopColor="#1d4ed8" />
-      </linearGradient>
-      <linearGradient id="dragonGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#34d399" />
-        <stop offset="100%" stopColor="#059669" />
-      </linearGradient>
-    </defs>
-    
-    <rect width="260" height="200" rx="20" fill="url(#skyGrad)" />
-    <circle cx="40" cy="40" r="15" fill="#ffffff" opacity="0.8" />
-    <circle cx="60" cy="45" r="18" fill="#ffffff" opacity="0.8" />
-    <circle cx="210" cy="50" r="14" fill="#ffffff" opacity="0.7" />
-    <circle cx="225" cy="55" r="16" fill="#ffffff" opacity="0.7" />
-
-    <path d="M 0 160 Q 130 140 260 160 L 260 200 L 0 200 Z" fill="#86efac" />
-    <path d="M 0 175 Q 130 160 260 175 L 260 200 L 0 200 Z" fill="#4ade80" />
-
-    <text x="75" y="60" fill="#f59e0b" fontSize="26" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(-15 75 60)">2</text>
-    <text x="25" y="110" fill="#ef4444" fontSize="24" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(10 25 110)">1</text>
-    <text x="175" y="80" fill="#ec4899" fontSize="24" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(12 175 80)">3</text>
-    <text x="20" y="70" fill="#0ea5e9" fontSize="26" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(-8 20 70)">+</text>
-    <text x="180" y="115" fill="#f43f5e" fontSize="26" fontWeight="900" fontFamily="'Fredoka', sans-serif">-</text>
-    <text x="220" y="100" fill="#aa3bff" fontSize="24" fontWeight="900" fontFamily="'Fredoka', sans-serif">=</text>
-
-    <rect x="75" y="115" width="80" height="50" fill="url(#castleGrad)" stroke="#1d4ed8" strokeWidth="2.5" />
-    <rect x="90" y="95" width="50" height="25" fill="url(#castleGrad)" stroke="#1d4ed8" strokeWidth="2.5" />
-    
-    <rect x="55" y="100" width="20" height="65" fill="url(#castleGrad)" stroke="#1d4ed8" strokeWidth="2.5" />
-    <polygon points="50,100 65,65 80,100" fill="url(#roofGrad)" stroke="#1d4ed8" strokeWidth="2" />
-    <line x1="65" y1="65" x2="65" y2="55" stroke="#dc2626" strokeWidth="2" />
-    <polygon points="65,55 75,50 65,48" fill="#dc2626" />
-
-    <rect x="155" y="100" width="20" height="65" fill="url(#castleGrad)" stroke="#1d4ed8" strokeWidth="2.5" />
-    <polygon points="150,100 165,65 180,100" fill="url(#roofGrad)" stroke="#1d4ed8" strokeWidth="2" />
-    <line x1="165" y1="65" x2="165" y2="55" stroke="#dc2626" strokeWidth="2" />
-    <polygon points="165,55 175,50 165,48" fill="#dc2626" />
-
-    <polygon points="100,95 115,55 130,95" fill="url(#roofGrad)" stroke="#1d4ed8" strokeWidth="2.5" />
-    <line x1="115" y1="55" x2="115" y2="40" stroke="#dc2626" strokeWidth="2.5" strokeLinecap="round" />
-    <polygon points="115,40 132,33 115,30" fill="#dc2626" />
-
-    <path d="M 105 110 L 125 110 L 125 122 Q 115 132 105 122 Z" fill="#ef4444" stroke="#ffffff" strokeWidth="1.5" />
-    <path d="M 115 110 L 115 125" stroke="#ffffff" strokeWidth="1.5" />
-
-    <path d="M 95 165 C 95 140 135 140 135 165 Z" fill="#b45309" stroke="#78350f" strokeWidth="2" />
-    
-    <rect x="100" y="80" width="10" height="12" rx="3" fill="#fef08a" stroke="#1d4ed8" strokeWidth="1.5" />
-    <rect x="120" y="80" width="10" height="12" rx="3" fill="#fef08a" stroke="#1d4ed8" strokeWidth="1.5" />
-    <circle cx="65" cy="115" r="4" fill="#fef08a" stroke="#1d4ed8" strokeWidth="1.5" />
-    <circle cx="165" cy="115" r="4" fill="#fef08a" stroke="#1d4ed8" strokeWidth="1.5" />
-
-    <g transform="translate(180, 115)" style={{ animation: 'float 3s ease-in-out infinite' }}>
-      <path d="M 15 45 C 30 45, 35 30, 30 25" stroke="#10b981" strokeWidth="6" fill="none" strokeLinecap="round" />
-      <ellipse cx="15" cy="35" rx="16" ry="18" fill="url(#dragonGrad)" stroke="#047857" strokeWidth="2" />
-      <ellipse cx="12" cy="36" rx="9" ry="11" fill="#fef08a" />
-      <circle cx="20" cy="18" r="12" fill="url(#dragonGrad)" stroke="#047857" strokeWidth="2" />
-      <circle cx="17" cy="15" r="2.5" fill="#1e293b" />
-      <circle cx="16" cy="14" r="0.8" fill="white" />
-      <path d="M 23 18 C 29 18, 30 24, 23 24" fill="url(#dragonGrad)" stroke="#047857" strokeWidth="2" />
-      <path d="M 3 30 C -8 24, -3 12, 3 20" fill="#60a5fa" stroke="#2563eb" strokeWidth="1.5" />
-      <path d="M 24 28 C 34 26, 36 18, 34 16" stroke="#10b981" strokeWidth="3" fill="none" strokeLinecap="round" />
-    </g>
-
-    <circle cx="25" cy="30" r="6" fill="#f59e0b" />
-    <polygon points="25,27 26,29 28,29 26,30 27,32 25,31 23,32 24,30 22,29 24,29" fill="#ffffff" />
-    <circle cx="235" cy="30" r="6" fill="#aa3bff" />
-  </svg>
+  <img className="game-card-illustration" src="/math%20castle.png" alt="Math Castle" />
 );
 
 const WordForestIllustration = () => (
-  <svg width="100%" height="100%" viewBox="0 0 260 200" style={{ display: 'block' }}>
-    <defs>
-      <linearGradient id="forestSky" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#d1fae5" />
-        <stop offset="100%" stopColor="#ecfdf5" />
-      </linearGradient>
-      <linearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#b45309" />
-        <stop offset="100%" stopColor="#78350f" />
-      </linearGradient>
-      <linearGradient id="leavesGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#34d399" />
-        <stop offset="100%" stopColor="#047857" />
-      </linearGradient>
-    </defs>
-    
-    <rect width="260" height="200" rx="20" fill="url(#forestSky)" />
-
-    <polygon points="0,0 45,0 90,200 0,200" fill="#ffffff" opacity="0.25" />
-    <polygon points="80,0 130,0 190,200 120,200" fill="#ffffff" opacity="0.25" />
-
-    <path d="M 0 160 Q 130 145 260 160 L 260 200 L 0 200 Z" fill="#a7f3d0" />
-    <path d="M 0 175 Q 130 165 260 175 L 260 200 L 0 200 Z" fill="#6ee7b7" />
-
-    <text x="25" y="75" fill="#ef4444" fontSize="28" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(-10 25 75)">A</text>
-    <text x="65" y="105" fill="#3b82f6" fontSize="28" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(8 65 105)">B</text>
-    <text x="210" y="75" fill="#10b981" fontSize="28" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(15 210 75)">C</text>
-    <text x="180" y="110" fill="#f59e0b" fontSize="28" fontWeight="900" fontFamily="'Fredoka', sans-serif" transform="rotate(-12 180 110)">C</text>
-
-    <path d="M 115 120 L 145 120 L 155 180 L 105 180 Z" fill="url(#trunkGrad)" stroke="#78350f" strokeWidth="2.5" />
-    <path d="M 115 130 Q 90 110 80 100" stroke="url(#trunkGrad)" strokeWidth="8" fill="none" strokeLinecap="round" />
-    <path d="M 145 130 Q 175 115 190 115" stroke="url(#trunkGrad)" strokeWidth="8" fill="none" strokeLinecap="round" />
-
-    <circle cx="130" cy="70" r="45" fill="url(#leavesGrad)" stroke="#065f46" strokeWidth="2.5" />
-    <circle cx="95" cy="80" r="35" fill="url(#leavesGrad)" stroke="#065f46" strokeWidth="2.5" />
-    <circle cx="165" cy="80" r="35" fill="url(#leavesGrad)" stroke="#065f46" strokeWidth="2.5" />
-    <circle cx="130" cy="45" r="30" fill="url(#leavesGrad)" stroke="#065f46" strokeWidth="2.5" />
-
-    <g transform="translate(100, 60)">
-      <rect x="5" y="18" width="50" height="35" rx="4" fill="#d97706" stroke="#78350f" strokeWidth="2.5" />
-      <line x1="5" y1="28" x2="55" y2="28" stroke="#78350f" strokeWidth="1.5" />
-      <line x1="5" y1="38" x2="55" y2="38" stroke="#78350f" strokeWidth="1.5" />
-      <rect x="22" y="27" width="16" height="26" rx="4" fill="#7c2d12" />
-      <circle cx="12" cy="27" r="5" fill="#fef08a" stroke="#78350f" strokeWidth="1.5" />
-      
-      <path d="M 27 53 L 27 90 M 33 53 L 33 90" stroke="#b45309" strokeWidth="2" />
-      <line x1="27" y1="60" x2="33" y2="60" stroke="#b45309" strokeWidth="2" />
-      <line x1="27" y1="70" x2="33" y2="70" stroke="#b45309" strokeWidth="2" />
-      <line x1="27" y1="80" x2="33" y2="80" stroke="#b45309" strokeWidth="2" />
-
-      <polygon points="0,20 30,-5 60,20" fill="#f43f5e" stroke="#be123c" strokeWidth="2.5" />
-      <rect x="42" y="0" width="8" height="15" fill="#b91c1c" />
-      <path d="M 40 0 L 52 0" stroke="#be123c" strokeWidth="2.5" />
-    </g>
-
-    <g transform="translate(182, 85)">
-      <ellipse cx="12" cy="16" rx="10" ry="12" fill="#b45309" stroke="#78350f" strokeWidth="2" />
-      <ellipse cx="12" cy="18" rx="6" ry="8" fill="#fef3c7" />
-      <circle cx="8" cy="12" r="3.5" fill="#ffffff" stroke="#78350f" strokeWidth="1" />
-      <circle cx="8" cy="12" r="1.5" fill="#000000" />
-      <circle cx="16" cy="12" r="3.5" fill="#ffffff" stroke="#78350f" strokeWidth="1" />
-      <circle cx="16" cy="12" r="1.5" fill="#000000" />
-      <polygon points="12,13 14,15 12,17" fill="#f59e0b" />
-      <polygon points="4,7 7,10 5,12" fill="#b45309" />
-      <polygon points="20,7 17,10 19,12" fill="#b45309" />
-    </g>
-
-    <circle cx="235" cy="30" r="6" fill="#f59e0b" />
-    <circle cx="25" cy="30" r="6" fill="#0ea5e9" />
-  </svg>
+  <img className="game-card-illustration" src="/word%20forest.png" alt="Word Forest" />
 );
+
+const STORAGE_KEYS = {
+  students: 'kidsedu.students.v1',
+  questions: 'kidsedu.questions.v1',
+  lastStudent: 'kidsedu.lastStudent.v1'
+};
+
+const readSavedValue = <T,>(key: string, fallback: T): T => {
+  try {
+    const saved = window.localStorage.getItem(key);
+    return saved ? JSON.parse(saved) as T : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const saveValue = (key: string, value: unknown): void => {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage can fail in private browsing or if the quota is full.
+  }
+};
 
 const INITIAL_QUESTION_DB: Question[] = [
   // Math - Grade K (Kindergarten)
@@ -296,8 +172,8 @@ export default function App() {
   });
   const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth < 768);
   
-  const [questionDb, setQuestionDb] = useState<Question[]>(INITIAL_QUESTION_DB);
-  const [studentsDb, setStudentsDb] = useState<StudentStats[]>(INITIAL_STUDENTS_DB);
+  const [questionDb, setQuestionDb] = useState<Question[]>(() => readSavedValue(STORAGE_KEYS.questions, INITIAL_QUESTION_DB));
+  const [studentsDb, setStudentsDb] = useState<StudentStats[]>(() => readSavedValue(STORAGE_KEYS.students, INITIAL_STUDENTS_DB));
 
   const [stats, setStats] = useState<StudentStats>({
     name: '',
@@ -333,6 +209,34 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  useEffect(() => {
+    saveValue(STORAGE_KEYS.questions, questionDb);
+  }, [questionDb]);
+
+  useEffect(() => {
+    saveValue(STORAGE_KEYS.students, studentsDb);
+  }, [studentsDb]);
+
+  useEffect(() => {
+    if (!isLoggedIn || !stats.name) return;
+
+    setStudentsDb((prev) => {
+      const studentIndex = prev.findIndex((student) => student.name.toLowerCase() === stats.name.toLowerCase());
+      const nextStudents = studentIndex >= 0 ? [...prev] : [...prev, stats];
+
+      if (studentIndex >= 0) {
+        nextStudents[studentIndex] = stats;
+      }
+
+      return nextStudents;
+    });
+    saveValue(STORAGE_KEYS.lastStudent, {
+      name: stats.name,
+      age: stats.age,
+      grade: stats.grade
+    });
+  }, [isLoggedIn, stats]);
+
   // Listen to popstate event to synchronize activeTab and pathname
   useEffect(() => {
     const handleLocationChange = () => {
@@ -348,11 +252,11 @@ export default function App() {
 
   const handleLogin = ({ name, age, grade }: { name: string; age: number; grade: string }) => {
     if (name.toLowerCase() === 'leo') {
-      const leoData = INITIAL_STUDENTS_DB.find(s => s.name === 'Leo')!;
+      const leoData = studentsDb.find(s => s.name.toLowerCase() === 'leo') || INITIAL_STUDENTS_DB.find(s => s.name === 'Leo')!;
       setStats({
         name: 'Leo',
-        age: age,
-        grade: grade,
+        age: leoData.age || age,
+        grade: leoData.grade || grade,
         xp: leoData.xp,
         stars: leoData.stars,
         streak: leoData.streak,
