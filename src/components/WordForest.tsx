@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Trophy, Star, ArrowRight, RefreshCw, Volume2 } from 'lucide-react';
 import { audioSynth } from '../utils/audioSynth';
+import { adaptiveAgent } from '../ai/adaptiveAgent';
 import type { StudentStats, Question } from '../types';
 import confetti from 'canvas-confetti';
 
@@ -154,8 +155,16 @@ export default function WordForest({ userStats, onUpdateStats, setMascotText, qu
     const correct = String(option).trim() === String(currentQuestion.answer).trim();
     setIsCorrect(correct);
 
-    let nextStreak = userStats.readingStreak || 0;
-    let nextDiff = userStats.currentReadingDiff || 'medium';
+    const evalResult = adaptiveAgent.evaluateAttempt(userStats, {
+      questionId: currentQuestion?.id || `r_${Date.now()}`,
+      subject: 'reading',
+      topic: currentQuestion?.topic || currentQuestion?.type || 'spelling',
+      difficulty: currentQuestion?.difficulty || userStats.currentReadingDiff || 'medium',
+      isCorrect: correct,
+      timeTakenSec: 5,
+      hintsUsed: 0,
+      timestamp: Date.now(),
+    });
 
     if (correct) {
       audioSynth.playCorrect();
@@ -176,36 +185,23 @@ export default function WordForest({ userStats, onUpdateStats, setMascotText, qu
         praise = `Super listening! Yes, the word was ${currentQuestion.answer}! 👂`;
       }
 
-      nextStreak += 1;
-      if (nextStreak >= 2) {
-        nextStreak = 0;
-        if (nextDiff === 'easy') nextDiff = 'medium';
-        else if (nextDiff === 'medium') nextDiff = 'hard';
-      }
-
-      setMascotText(`${praise} Let's continue!`);
+      setMascotText(evalResult.mascotMessage || `${praise} Let's continue!`);
       
       onUpdateStats({
+        ...evalResult.updatedStats,
         xp: 15,
         stars: 1,
         readingSolved: 1,
-        readingStreak: nextStreak,
-        currentReadingDiff: nextDiff
       });
     } else {
       audioSynth.playIncorrect();
       setShake(true);
       setTimeout(() => setShake(false), 500);
 
-      nextStreak = 0;
-      if (nextDiff === 'hard') nextDiff = 'medium';
-      else if (nextDiff === 'medium') nextDiff = 'easy';
-
-      setMascotText(`Oops, not quite! Let's practice reading with ${nextDiff} questions. You can do it! 💖`);
+      setMascotText(evalResult.mascotMessage || `Oops, not quite! You can do it! 💖`);
       
       onUpdateStats({
-        readingStreak: 0,
-        currentReadingDiff: nextDiff
+        ...evalResult.updatedStats,
       });
     }
   };
@@ -442,7 +438,7 @@ export default function WordForest({ userStats, onUpdateStats, setMascotText, qu
                     key={idx}
                     onClick={() => handleAnswerClick(option)}
                     disabled={isAnswered}
-                    className="btn-kids btn-kids-secondary anim-wiggle"
+                    className="btn-kids btn-kids-secondary"
                     style={btnStyle}
                   >
                     {option}

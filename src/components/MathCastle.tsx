@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Trophy, Star, ArrowRight, RefreshCw } from 'lucide-react';
 import { audioSynth } from '../utils/audioSynth';
+import { adaptiveAgent } from '../ai/adaptiveAgent';
 import type { StudentStats, Question } from '../types';
 import confetti from 'canvas-confetti';
+import ShapesAdventure from './ShapesAdventure';
 
 const QUESTIONS_PER_LEVEL = 5;
 
@@ -226,8 +228,16 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
     const correct = String(option).trim() === String(currentQuestion.answer).trim();
     setIsCorrect(correct);
 
-    let nextStreak = userStats.mathStreak || 0;
-    let nextDiff = userStats.currentMathDiff || 'medium';
+    const evalResult = adaptiveAgent.evaluateAttempt(userStats, {
+      questionId: currentQuestion?.id || `m_${Date.now()}`,
+      subject: 'math',
+      topic: currentQuestion?.topic || 'addition',
+      difficulty: currentQuestion?.difficulty || userStats.currentMathDiff || 'medium',
+      isCorrect: correct,
+      timeTakenSec: 5,
+      hintsUsed: 0,
+      timestamp: Date.now(),
+    });
 
     if (correct) {
       audioSynth.playCorrect();
@@ -240,36 +250,23 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
       const praises = ["Incredible! 🌟", "Awesome arithmetic! 🚀", "Correct! You got it! 🎉", "You are a math genius! 🧙‍♂️"];
       const randomPraise = praises[Math.floor(Math.random() * praises.length)];
       
-      nextStreak += 1;
-      if (nextStreak >= 2) {
-        nextStreak = 0;
-        if (nextDiff === 'easy') nextDiff = 'medium';
-        else if (nextDiff === 'medium') nextDiff = 'hard';
-      }
-
-      setMascotText(`${randomPraise} The answer is indeed ${currentQuestion.answer}!`);
+      setMascotText(evalResult.mascotMessage || `${randomPraise} The answer is indeed ${currentQuestion.answer}!`);
       
       onUpdateStats({
+        ...evalResult.updatedStats,
         xp: 15,
         stars: 1,
         mathSolved: 1,
-        mathStreak: nextStreak,
-        currentMathDiff: nextDiff
       });
     } else {
       audioSynth.playIncorrect();
       setShake(true);
       setTimeout(() => setShake(false), 500);
       
-      nextStreak = 0;
-      if (nextDiff === 'hard') nextDiff = 'medium';
-      else if (nextDiff === 'medium') nextDiff = 'easy';
-
-      setMascotText(`Oops, not quite! Let's practice with ${nextDiff} questions. Kiko is helping you count! 💖`);
+      setMascotText(evalResult.mascotMessage || `Oops, not quite! Kiko is helping you count! 💖`);
       
       onUpdateStats({
-        mathStreak: 0,
-        currentMathDiff: nextDiff
+        ...evalResult.updatedStats,
       });
     }
   };
@@ -314,7 +311,7 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
     setLevelCompleted(false);
   };
 
-  if (!currentQuestion) return null;
+  if (!currentQuestion && level !== 3) return null;
 
   const totalQuestionsToShow = Math.min(QUESTIONS_PER_LEVEL, towerQuestions.length || QUESTIONS_PER_LEVEL);
 
@@ -327,7 +324,7 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
         
         {/* Tower Selector */}
         <div style={styles.towerSelector}>
-          {[1, 2, 3].map((lvl) => (
+          {[1, 2, 3, 4].map((lvl) => (
             <button
               key={lvl}
               onClick={() => selectLevel(lvl)}
@@ -340,13 +337,24 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
                 border: level === lvl ? 'none' : '2px solid #e2e8f0'
               }}
             >
-              Tower {lvl}: {lvl === 1 ? '➕ Addition' : lvl === 2 ? '➖ Subtraction' : '🔢 Advanced'}
+              Tower {lvl}: {lvl === 1 ? '➕ Addition' : lvl === 2 ? '➖ Subtraction' : lvl === 3 ? '🔷 Shapes' : '🔢 Advanced'}
             </button>
           ))}
         </div>
       </div>
 
       {/* Main Game Screen */}
+      {level === 3 ? (
+        /* ── Tower 3: Shapes Adventure ── */
+        <div className="glass-panel" style={{ padding: '0', borderRadius: '24px', overflow: 'hidden' }}>
+          <ShapesAdventure
+            userStats={userStats}
+            onUpdateStats={onUpdateStats}
+            setMascotText={setMascotText}
+            onComplete={() => selectLevel(4)}
+          />
+        </div>
+      ) : (
       <div style={{ ...styles.gameCard, transform: shake ? 'translateX(10px)' : 'none' }} className="glass-panel">
         {levelCompleted ? (
           /* Level Completed Splash */
@@ -368,7 +376,7 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
             </div>
             
             <div style={styles.completeActions}>
-              {level < 3 ? (
+              {level < 4 ? (
                 <button 
                   onClick={() => selectLevel(level + 1)} 
                   className="btn-kids btn-kids-math"
@@ -554,7 +562,7 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
                     key={idx}
                     onClick={() => handleAnswerClick(option)}
                     disabled={isAnswered}
-                    className="btn-kids btn-kids-secondary anim-wiggle"
+                    className="btn-kids btn-kids-secondary"
                     style={btnStyle}
                   >
                     {option}
@@ -589,6 +597,7 @@ export default function MathCastle({ userStats, onUpdateStats, setMascotText, qu
           </>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, Users, BookOpen, TrendingUp } from 'lucide-react';
+import { Plus, Trash2, Users, BookOpen, TrendingUp, Sparkles } from 'lucide-react';
 import { audioSynth } from '../utils/audioSynth';
-import type { Question, StudentStats } from '../types';
+import type { Question, StudentStats, AIGenerationStatus } from '../types';
+import { generateQuestionsForSubject } from '../ai/questionGen';
+import { isAIAvailable } from '../ai/gemini';
 import confetti from 'canvas-confetti';
 
 const isImage = (str?: string): boolean => {
@@ -38,6 +40,41 @@ export default function AdminPortal({ questionDb, setQuestionDb, studentsDb, act
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState<boolean>(false);
+
+  // AI Generation state
+  const [showAIPanel, setShowAIPanel] = useState<boolean>(false);
+  const [aiTopic, setAITopic] = useState<string>('');
+  const [aiCount, setAICount] = useState<number>(5);
+  const [aiStatus, setAIStatus] = useState<AIGenerationStatus>('idle');
+  const [aiGeneratedCount, setAIGeneratedCount] = useState<number>(0);
+  const aiAvailable = isAIAvailable();
+
+  const handleAIGenerate = async () => {
+    if (!aiTopic.trim()) {
+      alert('Please enter a topic for AI generation!');
+      return;
+    }
+    audioSynth.playClick();
+    setAIStatus('loading');
+    try {
+      const newQuestions = await generateQuestionsForSubject(
+        selectedSubject,
+        aiTopic.trim(),
+        selectedGrade,
+        difficulty,
+        aiCount
+      );
+      setQuestionDb(prev => [...prev, ...newQuestions]);
+      setAIGeneratedCount(newQuestions.length);
+      setAIStatus('success');
+      audioSynth.playCorrect();
+      confetti({ particleCount: 60, spread: 40, origin: { y: 0.7 } });
+      setTimeout(() => setAIStatus('idle'), 3000);
+    } catch (err) {
+      setAIStatus('error');
+      setTimeout(() => setAIStatus('idle'), 3000);
+    }
+  };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -275,6 +312,115 @@ export default function AdminPortal({ questionDb, setQuestionDb, studentsDb, act
                 </div>
               </div>
             </div>
+          </div>
+          {/* 🤖 AI Generate Panel */}
+          <div style={{
+            background: 'linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%)',
+            border: '2px solid #c4b5fd',
+            borderRadius: '20px',
+            padding: '20px 24px',
+            display: 'flex',
+            flexDirection: 'column' as const,
+            gap: '12px',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' as const, gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <Sparkles size={20} color="#7c3aed" />
+                <span style={{ fontFamily: "'Fredoka', sans-serif", fontWeight: '800', fontSize: '1.05rem', color: '#4c1d95' }}>
+                  🤖 AI Question Generator
+                </span>
+                {!aiAvailable && (
+                  <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: '600', backgroundColor: '#f1f5f9', padding: '2px 8px', borderRadius: '8px' }}>
+                    Requires API Key
+                  </span>
+                )}
+              </div>
+              <button
+                onClick={() => { audioSynth.playClick(); setShowAIPanel(!showAIPanel); }}
+                className="btn-kids"
+                style={{ padding: '6px 14px', fontSize: '0.85rem', backgroundColor: showAIPanel ? '#7c3aed' : '#ffffff', color: showAIPanel ? '#ffffff' : '#7c3aed', border: '2px solid #a78bfa', boxShadow: '0 3px 0 #7c3aed' }}
+              >
+                {showAIPanel ? 'Hide' : 'Generate Questions'}
+              </button>
+            </div>
+
+            {showAIPanel && (
+              <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '12px', marginTop: '4px' }} className="anim-pop">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '12px', alignItems: 'end' }}>
+                  <div>
+                    <label style={{ fontSize: '0.78rem', fontWeight: '800', color: '#6d28d9', display: 'block', marginBottom: '6px' }}>
+                      Topic to generate (e.g. "multiplication", "reading comprehension", "vowel sounds")
+                    </label>
+                    <input
+                      type="text"
+                      value={aiTopic}
+                      onChange={e => setAITopic(e.target.value)}
+                      placeholder="Enter topic..."
+                      disabled={aiStatus === 'loading' || !aiAvailable}
+                      style={{
+                        width: '100%',
+                        padding: '10px 14px',
+                        borderRadius: '12px',
+                        border: '2px solid #c4b5fd',
+                        fontFamily: "'Fredoka', sans-serif",
+                        fontSize: '0.95rem',
+                        fontWeight: '600',
+                        outline: 'none',
+                        backgroundColor: aiAvailable ? '#ffffff' : '#f8fafc',
+                        boxSizing: 'border-box' as const,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.78rem', fontWeight: '800', color: '#6d28d9', display: 'block', marginBottom: '6px' }}>Count</label>
+                    <select
+                      value={aiCount}
+                      onChange={e => setAICount(parseInt(e.target.value))}
+                      disabled={aiStatus === 'loading' || !aiAvailable}
+                      style={{ padding: '10px 10px', borderRadius: '12px', border: '2px solid #c4b5fd', fontFamily: "'Fredoka', sans-serif", fontSize: '0.95rem', fontWeight: '700', outline: 'none' }}
+                    >
+                      {[3, 5, 7, 10].map(n => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </div>
+                  <button
+                    onClick={handleAIGenerate}
+                    disabled={aiStatus === 'loading' || !aiAvailable || !aiTopic.trim()}
+                    className="btn-kids"
+                    style={{
+                      background: aiStatus === 'loading' ? '#e0e7ff' : 'linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%)',
+                      color: '#ffffff',
+                      boxShadow: '0 4px 0 #5b21b6',
+                      padding: '10px 20px',
+                      fontSize: '0.9rem',
+                      opacity: (!aiAvailable || !aiTopic.trim()) ? 0.5 : 1,
+                    }}
+                  >
+                    {aiStatus === 'loading' ? (
+                      <><div style={{ width: '16px', height: '16px', border: '3px solid rgba(255,255,255,0.4)', borderTop: '3px solid #fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite', display: 'inline-block', marginRight: '6px' }} />Generating...</>
+                    ) : (
+                      <><Sparkles size={15} /> Generate!</>
+                    )}
+                  </button>
+                </div>
+
+                {aiStatus === 'success' && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#ecfdf5', border: '1.5px solid #86efac', borderRadius: '10px', padding: '10px 14px' }} className="anim-pop">
+                    <span style={{ fontSize: '1.2rem' }}>🎉</span>
+                    <span style={{ fontWeight: '700', color: '#065f46', fontSize: '0.9rem' }}>
+                      Successfully generated {aiGeneratedCount} AI questions for {selectedGrade === 'K' ? 'Kindergarten' : `Grade ${selectedGrade}`} {selectedSubject}! They appear at the bottom of the list below.
+                    </span>
+                  </div>
+                )}
+                {aiStatus === 'error' && (
+                  <div style={{ backgroundColor: '#fef2f2', border: '1.5px solid #fca5a5', borderRadius: '10px', padding: '10px 14px' }}>
+                    <span style={{ fontWeight: '700', color: '#991b1b', fontSize: '0.9rem' }}>❌ Generation failed. Check your API key and try again.</span>
+                  </div>
+                )}
+                <p style={{ margin: 0, fontSize: '0.78rem', color: '#7c3aed', fontWeight: '600' }}>
+                  ✨ AI will generate {aiCount} {selectedSubject} questions about "<strong>{aiTopic || '...'}</strong>" for {selectedGrade === 'K' ? 'Kindergarten' : `Grade ${selectedGrade}`} at <strong>{difficulty}</strong> difficulty.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Add Question Modal Overlay */}
@@ -769,6 +915,9 @@ export default function AdminPortal({ questionDb, setQuestionDb, studentsDb, act
                             </span>
                           )}
                           <span>{q.questionText}</span>
+                          {q.aiGenerated && (
+                            <span style={{ marginLeft: '6px', fontSize: '0.7rem', backgroundColor: '#f3e8ff', color: '#7c3aed', padding: '2px 6px', borderRadius: '8px', fontWeight: '800', border: '1px solid #ddd6fe' }}>✨ AI</span>
+                          )}
                         </div>
                       </td>
                       <td style={{ ...styles.td, fontSize: '0.85rem' }}>{q.options.join(' | ')}</td>

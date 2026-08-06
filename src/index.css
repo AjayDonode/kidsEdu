@@ -581,6 +581,30 @@ body::before {
   border-radius: 8px;
 }
 
+/* Spinner animation for AI loading states */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Typing dots animation for AI chat */
+@keyframes typingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-6px); opacity: 1; }
+}
+
+.typing-dots span,
+div[style*="typingDots"] span {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #94a3b8;
+  animation: typingDot 1.2s ease-in-out infinite;
+}
+div[style*="typingDots"] span:nth-child(2) { animation-delay: 0.2s; }
+div[style*="typingDots"] span:nth-child(3) { animation-delay: 0.4s; }
+
 /* Responsive Overrides */
 @media (max-width: 768px) {
   .game-card-mockup {
@@ -590,5 +614,9 @@ body::before {
   .top-stats-container {
     flex-direction: column;
     align-items: center;
+  }
+  /* AI Tutor Tab responsive two-column → one-column */
+  div[style*="gridTemplateColumns: '1fr 1fr'"] {
+    grid-template-columns: 1fr !important;
   }
 }

@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, User, ShieldCheck } from 'lucide-react';
 import { audioSynth } from '../utils/audioSynth';
+import ParentLogin from './ParentLogin';
+import type { ParentUser } from '../types';
 
 interface LoginProps {
   onLogin: (data: { name: string; age: number; grade: string }) => void;
   setMascotText: (text: string) => void;
+  parentUser: ParentUser | null;
+  onParentLogin: (user: ParentUser) => void;
+  onParentLogout: () => void;
+  onOpenAdminPortal: () => void;
 }
 
 // SVG Lion Mascot for Login Card
@@ -91,7 +97,15 @@ const AGE_CONFIGS = [
   { val: 10, color: '#a855f7', shadow: '#7e22ce', overlay: '🚀' }
 ];
 
-export default function Login({ onLogin, setMascotText }: LoginProps) {
+export default function Login({
+  onLogin,
+  setMascotText,
+  parentUser,
+  onParentLogin,
+  onParentLogout,
+  onOpenAdminPortal
+}: LoginProps) {
+  const [loginTab, setLoginTab] = useState<'student' | 'parent'>('student');
   const [name, setName] = useState<string>('');
   const [age, setAge] = useState<number>(7);
   const [grade, setGrade] = useState<string>('Grade 2');
@@ -143,15 +157,56 @@ export default function Login({ onLogin, setMascotText }: LoginProps) {
 
   return (
     <div style={styles.loginOverlay} className="anim-pop">
-      <div 
-        style={{ ...styles.loginCard, transform: shake ? 'translateX(10px)' : 'none' }} 
-        className="glass-panel"
-      >
-        <div style={styles.avatarCircle}>
-          <LionMascot isTalking={isTalking} />
-        </div>
+      {/* Login Mode Switcher */}
+      <div style={styles.tabSwitcher}>
+        <button
+          type="button"
+          onClick={() => {
+            audioSynth.playClick();
+            setLoginTab('student');
+          }}
+          style={{
+            ...styles.tabBtn,
+            backgroundColor: loginTab === 'student' ? '#4f46e5' : '#ffffff',
+            color: loginTab === 'student' ? '#ffffff' : '#64748b',
+          }}
+        >
+          <User size={16} /> Student Sign In
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            audioSynth.playClick();
+            setLoginTab('parent');
+          }}
+          style={{
+            ...styles.tabBtn,
+            backgroundColor: loginTab === 'parent' ? '#4f46e5' : '#ffffff',
+            color: loginTab === 'parent' ? '#ffffff' : '#64748b',
+          }}
+        >
+          <ShieldCheck size={16} /> Parent & Teacher Portal
+        </button>
+      </div>
 
-        <form onSubmit={handleSubmit} style={styles.form}>
+      {loginTab === 'parent' ? (
+        <ParentLogin
+          parentUser={parentUser}
+          onParentLogin={onParentLogin}
+          onParentLogout={onParentLogout}
+          onOpenAdminPortal={onOpenAdminPortal}
+          setMascotText={setMascotText}
+        />
+      ) : (
+        <div 
+          style={{ ...styles.loginCard, transform: shake ? 'translateX(10px)' : 'none' }} 
+          className="glass-panel"
+        >
+          <div style={styles.avatarCircle}>
+            <LionMascot isTalking={isTalking} />
+          </div>
+
+          <form onSubmit={handleSubmit} style={styles.form}>
           <div style={styles.inputGroup}>
             <label style={styles.label}>What is your name?</label>
             <div style={styles.inputWrapper}>
@@ -226,6 +281,7 @@ export default function Login({ onLogin, setMascotText }: LoginProps) {
         
         <div style={styles.footerText}>Join the fun!</div>
       </div>
+      )}
     </div>
   );
 }
@@ -233,10 +289,32 @@ export default function Login({ onLogin, setMascotText }: LoginProps) {
 const styles: Record<string, React.CSSProperties> = {
   loginOverlay: {
     display: 'flex',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
-    padding: '20px'
+    padding: '20px',
+    gap: '20px',
+  },
+  tabSwitcher: {
+    display: 'flex',
+    backgroundColor: '#f1f5f9',
+    padding: '6px',
+    borderRadius: '16px',
+    gap: '6px',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+  },
+  tabBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '10px 18px',
+    borderRadius: '12px',
+    border: 'none',
+    fontWeight: '700',
+    fontSize: '0.9rem',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease',
   },
   loginCard: {
     width: '100%',

@@ -1,7 +1,9 @@
-import React from 'react';
-import { Star, Flame, Trophy, Lock } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Star, Flame, Trophy, Lock, Brain, Sparkles, RefreshCw } from 'lucide-react';
 import { audioSynth } from '../utils/audioSynth';
-import type { StudentStats } from '../types';
+import type { StudentStats, ProgressReport } from '../types';
+import { analyseProgress } from '../ai/progressAnalyser';
+import { isAIAvailable } from '../ai/gemini';
 import confetti from 'canvas-confetti';
 
 interface ProgressDashboardProps {
@@ -95,6 +97,32 @@ const BADGES: BadgeConfig[] = [
 ];
 
 export default function ProgressDashboard({ stats, setMascotText }: ProgressDashboardProps) {
+  const [progressReport, setProgressReport] = useState<ProgressReport | null>(null);
+  const [isAnalysing, setIsAnalysing] = useState(false);
+  const [analysisError, setAnalysisError] = useState(false);
+  const aiAvailable = isAIAvailable();
+
+  const loadAnalysis = async () => {
+    if (!aiAvailable) return;
+    setIsAnalysing(true);
+    setAnalysisError(false);
+    try {
+      const report = await analyseProgress(stats);
+      setProgressReport(report);
+      if (report.encouragement) {
+        setMascotText(report.encouragement);
+      }
+    } catch {
+      setAnalysisError(true);
+    } finally {
+      setIsAnalysing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAnalysis();
+  }, []);
+
   const handleBadgeClick = (badge: BadgeConfig, unlocked: boolean): void => {
     audioSynth.playClick();
     if (unlocked) {
@@ -113,6 +141,8 @@ export default function ProgressDashboard({ stats, setMascotText }: ProgressDash
   const getUnlockedCount = (): number => {
     return BADGES.filter(b => b.requirement(stats)).length;
   };
+
+  const topicEntries = Object.entries(stats.topicAccuracy || {});
 
   return (
     <div style={styles.container} className="anim-pop">
@@ -142,6 +172,135 @@ export default function ProgressDashboard({ stats, setMascotText }: ProgressDash
           </div>
         </div>
       </div>
+
+      {/* 🤖 AI Insights Card */}
+      <div style={styles.aiInsightCard} className="glass-panel">
+        <div style={styles.aiInsightHeader}>
+          <div style={styles.aiInsightTitle}>
+            <Brain size={22} color="#7c3aed" />
+            <h2 style={{ margin: 0, fontSize: '1.25rem', color: '#1e293b', fontFamily: "'Fredoka', sans-serif" }}>
+              🤖 Kiko's AI Progress Report
+            </h2>
+          </div>
+          <button
+            onClick={loadAnalysis}
+            disabled={isAnalysing || !aiAvailable}
+            style={styles.refreshBtn}
+            className="btn-kids"
+            title="Refresh AI analysis"
+          >
+            <RefreshCw size={14} style={isAnalysing ? { animation: 'spin 0.8s linear infinite' } : {}} />
+          </button>
+        </div>
+
+        {!aiAvailable && (
+          <div style={styles.aiOffline}>
+            <Sparkles size={20} color="#94a3b8" />
+            <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', fontWeight: '600' }}>
+              Add <code>VITE_GEMINI_API_KEY</code> to your <code>.env.local</code> file to unlock AI insights.
+            </p>
+          </div>
+        )}
+
+        {aiAvailable && isAnalysing && (
+          <div style={styles.aiLoading}>
+            <div style={styles.aiSpinner} />
+            <span style={{ color: '#7c3aed', fontWeight: '600' }}>Kiko is analysing your progress... 🧠✨</span>
+          </div>
+        )}
+
+        {aiAvailable && !isAnalysing && analysisError && (
+          <div style={styles.aiOffline}>
+            <span style={{ color: '#94a3b8', fontSize: '0.9rem', fontWeight: '600' }}>
+              Couldn't connect to AI. <button onClick={loadAnalysis} style={{ background: 'none', border: 'none', color: '#7c3aed', cursor: 'pointer', fontWeight: '700', fontFamily: "inherit" }}>Try again</button>
+            </span>
+          </div>
+        )}
+
+        {progressReport && !isAnalysing && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {/* Encouragement */}
+            <div style={styles.encouragementBox}>
+              <span style={{ fontSize: '1.5rem' }}>🦜</span>
+              <p style={{ margin: 0, color: '#0c4a6e', fontWeight: '700', fontSize: '0.95rem', lineHeight: '1.5' }}>
+                {progressReport.encouragement}
+              </p>
+            </div>
+
+            {/* Summary */}
+            <p style={{ margin: 0, color: '#475569', fontSize: '0.9rem', lineHeight: '1.6', fontWeight: '600' }}>
+              {progressReport.summary}
+            </p>
+
+            {/* Strengths + Improvements row */}
+            <div style={styles.insightRow}>
+              <div style={styles.insightBlock}>
+                <p style={styles.insightLabel}>✅ Strengths</p>
+                {progressReport.strengths.map((s, i) => (
+                  <div key={i} style={{ ...styles.insightChip, backgroundColor: '#ecfdf5', color: '#047857', border: '1.5px solid #6ee7b7' }}>
+                    {s}
+                  </div>
+                ))}
+              </div>
+              <div style={styles.insightBlock}>
+                <p style={styles.insightLabel}>🎯 Focus Areas</p>
+                {progressReport.improvements.map((imp, i) => (
+                  <div key={i} style={{ ...styles.insightChip, backgroundColor: '#fef2f2', color: '#b91c1c', border: '1.5px solid #fca5a5' }}>
+                    {imp}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Next goal + weekly target */}
+            <div style={styles.goalRow}>
+              <div style={styles.goalBox}>
+                <span style={{ fontSize: '1.2rem' }}>🏁</span>
+                <div>
+                  <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', fontWeight: '700', textTransform: 'uppercase' }}>Next Goal</p>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: '#1e293b', fontWeight: '700' }}>{progressReport.nextGoal}</p>
+                </div>
+              </div>
+              <div style={styles.goalBox}>
+                <span style={{ fontSize: '1.2rem' }}>📅</span>
+                <div>
+                  <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', fontWeight: '700', textTransform: 'uppercase' }}>Weekly Target</p>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: '#1e293b', fontWeight: '700' }}>{progressReport.weeklyTarget}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Topic Accuracy Chart */}
+      {topicEntries.length > 0 && (
+        <div style={styles.topicCard} className="glass-panel">
+          <h2 style={{ fontSize: '1.25rem', color: '#1e293b', marginBottom: '16px', fontFamily: "'Fredoka', sans-serif" }}>📊 Topic Accuracy</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {topicEntries.sort((a, b) => b[1] - a[1]).map(([topic, accuracy]) => (
+              <div key={topic} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 48px', alignItems: 'center', gap: '12px' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#475569', textTransform: 'capitalize' }}>{topic}</span>
+                <div style={{ height: '10px', backgroundColor: '#f1f5f9', borderRadius: '5px', overflow: 'hidden' }}>
+                  <div style={{
+                    height: '100%',
+                    width: `${accuracy}%`,
+                    borderRadius: '5px',
+                    backgroundColor: accuracy >= 80 ? '#10b981' : accuracy >= 50 ? '#f59e0b' : '#ef4444',
+                    transition: 'width 0.6s ease',
+                  }} />
+                </div>
+                <span style={{
+                  fontSize: '0.8rem',
+                  fontWeight: '800',
+                  color: accuracy >= 80 ? '#10b981' : accuracy >= 50 ? '#f59e0b' : '#ef4444',
+                  textAlign: 'right',
+                }}>{Math.round(accuracy)}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Badges Section */}
       <div style={styles.badgesPanel} className="glass-panel">
@@ -204,6 +363,10 @@ export default function ProgressDashboard({ stats, setMascotText }: ProgressDash
             <span>🏆 Level Reached:</span>
             <span style={styles.logVal}>Level {Math.floor(stats.xp / 500) + 1}</span>
           </div>
+          <div style={styles.logItem}>
+            <span>🗺️ Topics Explored:</span>
+            <span style={styles.logVal}>{(stats.topicsAttempted || []).length}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -245,6 +408,113 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: '800',
     color: '#1e293b'
   },
+  aiInsightCard: {
+    padding: '24px',
+    borderRadius: '24px',
+    background: 'linear-gradient(135deg, rgba(245,243,255,0.95) 0%, rgba(238,242,255,0.95) 100%)',
+    border: '2px solid #ddd6fe',
+  },
+  aiInsightHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: '16px',
+  },
+  aiInsightTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+  },
+  refreshBtn: {
+    background: '#f1f5f9',
+    border: 'none',
+    borderRadius: '50%',
+    width: '32px',
+    height: '32px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    color: '#64748b',
+    boxShadow: '0 2px 0 #e2e8f0',
+    padding: '0',
+  },
+  aiOffline: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '16px',
+    backgroundColor: '#f8fafc',
+    borderRadius: '12px',
+    border: '1.5px dashed #e2e8f0',
+  },
+  aiLoading: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    justifyContent: 'center',
+    padding: '20px',
+  },
+  aiSpinner: {
+    width: '24px',
+    height: '24px',
+    border: '4px solid #ede9fe',
+    borderTop: '4px solid #7c3aed',
+    borderRadius: '50%',
+    animation: 'spin 0.8s linear infinite',
+  },
+  encouragementBox: {
+    display: 'flex',
+    gap: '12px',
+    backgroundColor: '#f0f9ff',
+    borderRadius: '14px',
+    padding: '14px 16px',
+    border: '1.5px solid #bae6fd',
+    alignItems: 'flex-start',
+  },
+  insightRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '16px',
+  },
+  insightBlock: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  insightLabel: {
+    margin: 0,
+    fontSize: '0.75rem',
+    fontWeight: '800',
+    color: '#64748b',
+    textTransform: 'uppercase' as const,
+    letterSpacing: '0.05em',
+    marginBottom: '4px',
+  },
+  insightChip: {
+    padding: '5px 10px',
+    borderRadius: '10px',
+    fontSize: '0.8rem',
+    fontWeight: '700',
+  },
+  goalRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '12px',
+  },
+  goalBox: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '10px',
+    backgroundColor: '#ffffff',
+    borderRadius: '12px',
+    padding: '12px',
+    border: '1.5px solid #e2e8f0',
+  },
+  topicCard: {
+    padding: '24px',
+    borderRadius: '24px',
+  },
   badgesPanel: {
     padding: '24px',
     borderRadius: '24px',
@@ -254,7 +524,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: '8px',
-    flexWrap: 'wrap',
+    flexWrap: 'wrap' as const,
     gap: '12px'
   },
   badgeCount: {

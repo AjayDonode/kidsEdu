@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { audioSynth } from '../utils/audioSynth';
+import { ttsService } from '../utils/ttsService';
 
 interface MascotProps {
   text: string;
@@ -16,30 +17,23 @@ export default function Mascot({ text, isMuted, onToggleMute }: MascotProps) {
     if (text) {
       speak(text);
     }
-  }, [text]);
+    return () => {
+      ttsService.stop();
+    };
+  }, [text, isMuted]);
 
   const speak = (speechText: string): void => {
-    if (isMuted) return;
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      
-      const utterance = new SpeechSynthesisUtterance(speechText);
-      utterance.pitch = 1.4; // Slightly high-pitched, cute voice
-      utterance.rate = 0.9;  // Slightly slower, clear for kids
-      
-      utterance.onstart = () => setIsTalking(true);
-      utterance.onend = () => setIsTalking(false);
-      utterance.onerror = () => setIsTalking(false);
-      
-      window.speechSynthesis.speak(utterance);
+    if (isMuted) {
+      ttsService.stop();
+      return;
     }
+    ttsService.speak(speechText, isMuted, (talking) => setIsTalking(talking));
   };
 
   const handleSpeakerClick = (): void => {
     audioSynth.playClick();
     if (isTalking) {
-      window.speechSynthesis.cancel();
-      setIsTalking(false);
+      ttsService.stop();
     } else {
       speak(text);
     }
